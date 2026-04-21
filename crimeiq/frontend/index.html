@@ -1,0 +1,2434 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+    <title>CrimeIQ — Crime Pattern & City Safety Analytics</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;500;600;700&family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+    <style>
+      /* ════════════════════════════════════════════
+   CRIMEIQ — DEEP NAVY CORPORATE THEME
+   Law enforcement command centre aesthetic
+════════════════════════════════════════════ */
+      :root {
+        /* Navy palette */
+        --navy-950: #050c18;
+        --navy-900: #091424;
+        --navy-800: #0d1e35;
+        --navy-700: #122645;
+        --navy-600: #173055;
+        --navy-500: #1e3d6e;
+        --navy-400: #2a5490;
+
+        /* Accents */
+        --blue: #3b82f6;
+        --blue-lt: rgba(59, 130, 246, 0.15);
+        --cyan: #06b6d4;
+        --cyan-lt: rgba(6, 182, 212, 0.12);
+        --amber: #f59e0b;
+        --amber-lt: rgba(245, 158, 11, 0.12);
+        --red: #ef4444;
+        --red-lt: rgba(239, 68, 68, 0.12);
+        --green: #22c55e;
+        --green-lt: rgba(34, 197, 94, 0.12);
+
+        /* Text */
+        --t1: #e8eef8;
+        --t2: #94adc8;
+        --t3: #4d6a8a;
+        --t4: #2a4560;
+
+        /* Borders */
+        --b1: rgba(59, 130, 246, 0.18);
+        --b2: rgba(59, 130, 246, 0.08);
+
+        --sidebar-w: 230px;
+        --font-ui: "Barlow", sans-serif;
+        --font-cond: "Barlow Condensed", sans-serif;
+        --font-mono: "IBM Plex Mono", monospace;
+        --r: 10px;
+        --r2: 14px;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        background: var(--navy-950);
+        color: var(--t1);
+        font-family: var(--font-ui);
+        min-height: 100vh;
+        display: flex;
+        overflow-x: hidden;
+      }
+
+      /* subtle grid texture */
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        pointer-events: none;
+        background-image:
+          linear-gradient(rgba(59, 130, 246, 0.03) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(59, 130, 246, 0.03) 1px, transparent 1px);
+        background-size: 40px 40px;
+      }
+
+      /* ── SIDEBAR ──────────────────────────────── */
+      .sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        width: var(--sidebar-w);
+        z-index: 100;
+        background: var(--navy-900);
+        border-right: 1px solid var(--b1);
+        display: flex;
+        flex-direction: column;
+      }
+
+      .sb-brand {
+        padding: 22px 20px 18px;
+        border-bottom: 1px solid var(--b1);
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .sb-brand-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        background: linear-gradient(135deg, var(--blue), var(--cyan));
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+        flex-shrink: 0;
+        box-shadow: 0 4px 14px rgba(59, 130, 246, 0.35);
+      }
+
+      .sb-brand-name {
+        font-family: var(--font-cond);
+        font-size: 20px;
+        font-weight: 700;
+        letter-spacing: 0.5px;
+        color: var(--t1);
+      }
+
+      .sb-brand-sub {
+        font-size: 10px;
+        color: var(--t3);
+        font-family: var(--font-mono);
+        letter-spacing: 1px;
+        margin-top: 1px;
+      }
+
+      .sb-nav {
+        flex: 1;
+        padding: 14px 10px;
+        overflow-y: auto;
+      }
+
+      .sb-section {
+        font-size: 9px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--t4);
+        font-weight: 600;
+        padding: 14px 10px 6px;
+        font-family: var(--font-mono);
+      }
+
+      .nav-btn {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 9px 10px;
+        border-radius: var(--r);
+        cursor: pointer;
+        font-size: 13.5px;
+        font-weight: 500;
+        color: var(--t2);
+        margin-bottom: 1px;
+        transition: all 0.15s;
+        border: none;
+        background: none;
+        width: 100%;
+        text-align: left;
+        font-family: var(--font-ui);
+        border: 1px solid transparent;
+      }
+
+      .nav-btn .icon {
+        font-size: 15px;
+        opacity: 0.7;
+        min-width: 18px;
+      }
+
+      .nav-btn:hover {
+        background: rgba(59, 130, 246, 0.08);
+        color: var(--t1);
+        border-color: var(--b1);
+      }
+
+      .nav-btn.active {
+        background: var(--blue-lt);
+        color: var(--blue);
+        border-color: rgba(59, 130, 246, 0.3);
+        font-weight: 600;
+      }
+
+      .nav-btn.active .icon {
+        opacity: 1;
+      }
+
+      .sb-footer {
+        padding: 14px 18px;
+        border-top: 1px solid var(--b1);
+      }
+
+      .live-dot {
+        display: inline-block;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--green);
+        margin-right: 7px;
+        vertical-align: middle;
+        box-shadow: 0 0 0 3px var(--green-lt);
+        animation: ldot 2s ease-in-out infinite;
+      }
+
+      @keyframes ldot {
+        0%,
+        100% {
+          box-shadow: 0 0 0 3px var(--green-lt);
+        }
+        50% {
+          box-shadow: 0 0 0 7px rgba(34, 197, 94, 0.05);
+        }
+      }
+
+      .sb-status {
+        font-family: var(--font-mono);
+        font-size: 11px;
+        color: var(--t2);
+      }
+      .sb-status-sub {
+        font-size: 10px;
+        color: var(--t4);
+        margin-top: 4px;
+        font-family: var(--font-mono);
+      }
+
+      /* ── MAIN ─────────────────────────────────── */
+      .main {
+        margin-left: var(--sidebar-w);
+        flex: 1;
+        padding: 30px 36px;
+        position: relative;
+        z-index: 1;
+        min-width: 0;
+      }
+
+      /* ── PAGE HEADER ──────────────────────────── */
+      .ph {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 28px;
+      }
+
+      .ph-title {
+        font-family: var(--font-cond);
+        font-size: 28px;
+        font-weight: 700;
+        letter-spacing: 0.5px;
+        color: var(--t1);
+      }
+
+      .ph-sub {
+        font-size: 12.5px;
+        color: var(--t3);
+        margin-top: 4px;
+        font-family: var(--font-mono);
+      }
+
+      .ph-actions {
+        display: flex;
+        gap: 8px;
+      }
+
+      .btn {
+        padding: 8px 16px;
+        border-radius: var(--r);
+        font-family: var(--font-ui);
+        font-size: 12.5px;
+        font-weight: 600;
+        cursor: pointer;
+        border: none;
+        transition: all 0.15s;
+        letter-spacing: 0.3px;
+      }
+
+      .btn-ghost {
+        background: transparent;
+        border: 1px solid var(--b1);
+        color: var(--t2);
+      }
+      .btn-ghost:hover {
+        border-color: var(--blue);
+        color: var(--blue);
+      }
+
+      .btn-primary {
+        background: var(--blue);
+        color: #fff;
+      }
+      .btn-primary:hover {
+        background: #2563eb;
+      }
+
+      /* ── KPI GRID ─────────────────────────────── */
+      .kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 14px;
+        margin-bottom: 20px;
+      }
+
+      .kpi {
+        background: var(--navy-800);
+        border: 1px solid var(--b1);
+        border-radius: var(--r2);
+        padding: 18px 20px;
+        position: relative;
+        overflow: hidden;
+        transition:
+          transform 0.2s,
+          box-shadow 0.2s;
+      }
+
+      .kpi::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 3px;
+        background: var(--accent, var(--blue));
+        border-radius: var(--r2) var(--r2) 0 0;
+      }
+
+      .kpi:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+      }
+
+      .kpi-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 12px;
+      }
+
+      .kpi-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 9px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 17px;
+        background: var(--icon-bg, var(--blue-lt));
+      }
+
+      .kpi-badge {
+        font-size: 10px;
+        font-family: var(--font-mono);
+        font-weight: 500;
+        padding: 2px 8px;
+        border-radius: 20px;
+        background: var(--badge-bg, var(--blue-lt));
+        color: var(--badge-c, var(--blue));
+        border: 1px solid var(--badge-b, rgba(59, 130, 246, 0.25));
+      }
+
+      .kpi-val {
+        font-family: var(--font-cond);
+        font-size: 30px;
+        font-weight: 700;
+        color: var(--t1);
+        line-height: 1;
+        margin-bottom: 4px;
+        letter-spacing: -0.5px;
+      }
+
+      .kpi-lbl {
+        font-size: 12px;
+        color: var(--t3);
+        font-weight: 500;
+        letter-spacing: 0.3px;
+      }
+
+      /* ── CHART CARDS ──────────────────────────── */
+      .g2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+        margin-bottom: 16px;
+      }
+      .g3 {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 16px;
+        margin-bottom: 16px;
+      }
+      .gw21 {
+        display: grid;
+        grid-template-columns: 2fr 1fr;
+        gap: 16px;
+        margin-bottom: 16px;
+      }
+      .gw12 {
+        display: grid;
+        grid-template-columns: 1fr 2fr;
+        gap: 16px;
+        margin-bottom: 16px;
+      }
+      .g1 {
+        margin-bottom: 16px;
+      }
+
+      .card {
+        background: var(--navy-800);
+        border: 1px solid var(--b1);
+        border-radius: var(--r2);
+        padding: 20px 22px;
+        transition: border-color 0.2s;
+      }
+
+      .card:hover {
+        border-color: rgba(59, 130, 246, 0.3);
+      }
+
+      .card-hd {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 18px;
+      }
+
+      .card-title {
+        font-weight: 600;
+        font-size: 13.5px;
+        color: var(--t1);
+        letter-spacing: 0.2px;
+      }
+      .card-sub {
+        font-size: 11.5px;
+        color: var(--t3);
+        margin-top: 3px;
+        font-family: var(--font-mono);
+      }
+
+      .tag {
+        font-size: 10px;
+        font-family: var(--font-mono);
+        padding: 3px 9px;
+        border-radius: 20px;
+        font-weight: 500;
+        letter-spacing: 0.5px;
+        white-space: nowrap;
+      }
+
+      .tag-blue {
+        background: var(--blue-lt);
+        color: var(--blue);
+        border: 1px solid rgba(59, 130, 246, 0.25);
+      }
+      .tag-cyan {
+        background: var(--cyan-lt);
+        color: var(--cyan);
+        border: 1px solid rgba(6, 182, 212, 0.25);
+      }
+      .tag-amber {
+        background: var(--amber-lt);
+        color: var(--amber);
+        border: 1px solid rgba(245, 158, 11, 0.25);
+      }
+      .tag-red {
+        background: var(--red-lt);
+        color: var(--red);
+        border: 1px solid rgba(239, 68, 68, 0.25);
+      }
+      .tag-green {
+        background: var(--green-lt);
+        color: var(--green);
+        border: 1px solid rgba(34, 197, 94, 0.25);
+      }
+
+      .cw {
+        position: relative;
+        width: 100%;
+        height: 210px;
+      }
+      .cw.h250 {
+        height: 250px;
+      }
+      .cw.h290 {
+        height: 290px;
+      }
+      .cw.h330 {
+        height: 330px;
+      }
+      .cw.h380 {
+        height: 380px;
+      }
+
+      /* ── TABLE ────────────────────────────────── */
+      .tbl-card {
+        background: var(--navy-800);
+        border: 1px solid var(--b1);
+        border-radius: var(--r2);
+        overflow: hidden;
+        margin-bottom: 16px;
+      }
+
+      .tbl-top {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        padding: 14px 20px;
+        border-bottom: 1px solid var(--b2);
+        flex-wrap: wrap;
+      }
+
+      .srch {
+        flex: 1;
+        min-width: 200px;
+        max-width: 300px;
+        background: var(--navy-700);
+        border: 1px solid var(--b1);
+        border-radius: var(--r);
+        padding: 7px 13px;
+        color: var(--t1);
+        font-family: var(--font-mono);
+        font-size: 12px;
+        outline: none;
+        transition: border-color 0.15s;
+      }
+
+      .srch::placeholder {
+        color: var(--t4);
+      }
+      .srch:focus {
+        border-color: var(--blue);
+      }
+
+      .filter-sel {
+        background: var(--navy-700);
+        border: 1px solid var(--b1);
+        border-radius: var(--r);
+        padding: 7px 12px;
+        color: var(--t2);
+        font-family: var(--font-mono);
+        font-size: 12px;
+        cursor: pointer;
+        outline: none;
+      }
+
+      .filter-sel:focus {
+        border-color: var(--blue);
+      }
+
+      .tbl-count {
+        margin-left: auto;
+        font-family: var(--font-mono);
+        font-size: 11px;
+        color: var(--t3);
+      }
+
+      .data-tbl {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 12.5px;
+      }
+
+      .data-tbl thead th {
+        background: var(--navy-700);
+        color: var(--t3);
+        font-family: var(--font-mono);
+        font-size: 10px;
+        letter-spacing: 1.2px;
+        text-transform: uppercase;
+        padding: 10px 14px;
+        text-align: left;
+        border-bottom: 1px solid var(--b1);
+        font-weight: 500;
+      }
+
+      .data-tbl tbody td {
+        padding: 9px 14px;
+        border-bottom: 1px solid var(--b2);
+        color: var(--t2);
+        vertical-align: middle;
+      }
+
+      .data-tbl tbody tr:last-child td {
+        border-bottom: none;
+      }
+      .data-tbl tbody tr:hover td {
+        background: rgba(59, 130, 246, 0.05);
+        color: var(--t1);
+      }
+
+      /* severity pills */
+      .sev {
+        display: inline-block;
+        padding: 2px 9px;
+        border-radius: 20px;
+        font-size: 10.5px;
+        font-weight: 600;
+        font-family: var(--font-mono);
+      }
+
+      .sev-critical {
+        background: var(--red-lt);
+        color: var(--red);
+        border: 1px solid rgba(239, 68, 68, 0.3);
+      }
+      .sev-high {
+        background: var(--amber-lt);
+        color: var(--amber);
+        border: 1px solid rgba(245, 158, 11, 0.3);
+      }
+      .sev-medium {
+        background: var(--blue-lt);
+        color: var(--blue);
+        border: 1px solid rgba(59, 130, 246, 0.3);
+      }
+      .sev-low {
+        background: var(--green-lt);
+        color: var(--green);
+        border: 1px solid rgba(34, 197, 94, 0.3);
+      }
+
+      .status-dot {
+        display: inline-block;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        margin-right: 6px;
+        vertical-align: middle;
+      }
+
+      /* pagination */
+      .pg {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        padding: 12px;
+        border-top: 1px solid var(--b2);
+      }
+
+      .pgb {
+        min-width: 30px;
+        height: 30px;
+        border-radius: 7px;
+        border: 1px solid var(--b1);
+        background: transparent;
+        color: var(--t2);
+        font-family: var(--font-mono);
+        font-size: 12px;
+        cursor: pointer;
+        transition: all 0.15s;
+        padding: 0 8px;
+      }
+
+      .pgb:hover {
+        border-color: var(--blue);
+        color: var(--blue);
+      }
+      .pgb.act {
+        background: var(--blue);
+        color: #fff;
+        border-color: var(--blue);
+      }
+      .pgb:disabled {
+        opacity: 0.3;
+        cursor: default;
+      }
+
+      /* ── SPARK PANEL ──────────────────────────── */
+      .spark-wrap {
+        background: var(--navy-800);
+        border: 1px solid var(--b1);
+        border-radius: var(--r2);
+        overflow: hidden;
+        margin-bottom: 16px;
+      }
+
+      .spark-hd {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 18px 22px;
+        background: linear-gradient(
+          90deg,
+          rgba(59, 130, 246, 0.08) 0%,
+          transparent 100%
+        );
+        border-bottom: 1px solid var(--b1);
+      }
+
+      .spark-logo {
+        width: 44px;
+        height: 44px;
+        border-radius: 11px;
+        background: linear-gradient(135deg, #e8392a, #f06830);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 22px;
+        box-shadow: 0 4px 14px rgba(232, 57, 42, 0.3);
+      }
+
+      .spark-name {
+        font-family: var(--font-cond);
+        font-size: 17px;
+        font-weight: 700;
+        color: var(--t1);
+      }
+      .spark-desc {
+        font-size: 11px;
+        color: var(--t3);
+        font-family: var(--font-mono);
+        margin-top: 2px;
+      }
+
+      .spark-stats {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        border-bottom: 1px solid var(--b1);
+      }
+
+      .spark-stat {
+        padding: 16px 18px;
+        text-align: center;
+        border-right: 1px solid var(--b1);
+      }
+      .spark-stat:last-child {
+        border-right: none;
+      }
+
+      .spark-stat-val {
+        font-family: var(--font-cond);
+        font-size: 26px;
+        font-weight: 700;
+        color: #f06830;
+      }
+
+      .spark-stat-lbl {
+        font-size: 10px;
+        color: var(--t3);
+        margin-top: 2px;
+        font-family: var(--font-mono);
+        letter-spacing: 0.5px;
+      }
+
+      /* ── SECTIONS ─────────────────────────────── */
+      .sec {
+        display: none;
+      }
+      .sec.on {
+        display: block;
+        animation: fadeUp 0.3s ease-out;
+      }
+
+      @keyframes fadeUp {
+        from {
+          opacity: 0;
+          transform: translateY(12px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      /* ── LOADER ───────────────────────────────── */
+      #loader {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        background: var(--navy-950);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 20px;
+        transition: opacity 0.45s;
+      }
+
+      #loader.hide {
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .radar {
+        width: 80px;
+        height: 80px;
+        position: relative;
+      }
+
+      .radar-ring {
+        position: absolute;
+        border-radius: 50%;
+        border: 1.5px solid rgba(59, 130, 246, 0.3);
+      }
+
+      .radar-ring:nth-child(1) {
+        inset: 0;
+      }
+      .radar-ring:nth-child(2) {
+        inset: 15px;
+      }
+      .radar-ring:nth-child(3) {
+        inset: 30px;
+      }
+
+      .radar-sweep {
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        background: conic-gradient(
+          from 0deg,
+          transparent 75%,
+          rgba(59, 130, 246, 0.6) 100%
+        );
+        animation: sweep 2s linear infinite;
+      }
+
+      @keyframes sweep {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      .radar-dot {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--blue);
+        transform: translate(-50%, -50%);
+        box-shadow: 0 0 10px var(--blue);
+      }
+
+      .loader-title {
+        font-family: var(--font-cond);
+        font-size: 24px;
+        font-weight: 700;
+        color: var(--t1);
+        letter-spacing: 1px;
+      }
+
+      .loader-sub {
+        font-family: var(--font-mono);
+        font-size: 12px;
+        color: var(--t3);
+      }
+
+      /* scrollbar */
+      ::-webkit-scrollbar {
+        width: 5px;
+      }
+      ::-webkit-scrollbar-track {
+        background: var(--navy-900);
+      }
+      ::-webkit-scrollbar-thumb {
+        background: var(--navy-500);
+        border-radius: 3px;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- ── LOADER ───────────────────────────── -->
+    <div id="loader">
+      <div class="radar">
+        <div class="radar-ring"></div>
+        <div class="radar-ring"></div>
+        <div class="radar-ring"></div>
+        <div class="radar-sweep"></div>
+        <div class="radar-dot"></div>
+      </div>
+      <div class="loader-title">CRIMEIQ</div>
+      <div class="loader-sub">
+        Initialising analytics — connecting to MongoDB…
+      </div>
+    </div>
+
+    <!-- ── SIDEBAR ──────────────────────────── -->
+    <aside class="sidebar">
+      <div class="sb-brand">
+        <div class="sb-brand-icon">🚔</div>
+        <div>
+          <div class="sb-brand-name">CrimeIQ</div>
+          <div class="sb-brand-sub">SAFETY ANALYTICS</div>
+        </div>
+      </div>
+
+      <nav class="sb-nav">
+        <div class="sb-section">COMMAND</div>
+        <button class="nav-btn active" onclick="go('overview', this)">
+          <span class="icon">📊</span> Overview
+        </button>
+        <button class="nav-btn" onclick="go('hotspots', this)">
+          <span class="icon">🗺️</span> Crime Hotspots
+        </button>
+        <button class="nav-btn" onclick="go('patterns', this)">
+          <span class="icon">🕐</span> Time Patterns
+        </button>
+        <button class="nav-btn" onclick="go('severity', this)">
+          <span class="icon">⚠️</span> Severity & Response
+        </button>
+
+        <div class="sb-section">INTELLIGENCE</div>
+        <button class="nav-btn" onclick="go('victims', this)">
+          <span class="icon">👤</span> Victim Analysis
+        </button>
+        <button class="nav-btn" onclick="go('damage', this)">
+          <span class="icon">💰</span> Damage & Weapons
+        </button>
+        <button class="nav-btn" onclick="go('records', this)">
+          <span class="icon">🗃️</span> Incident Records
+        </button>
+
+        <div class="sb-section">PROCESSING</div>
+        <button class="nav-btn" onclick="go('spark', this)">
+          <span class="icon">⚡</span> Spark Engine
+        </button>
+      </nav>
+
+      <div class="sb-footer">
+        <div class="sb-status">
+          <span class="live-dot"></span>
+          <span id="live-txt">System Online</span>
+        </div>
+        <div class="sb-status-sub" id="live-sub">Loading records…</div>
+      </div>
+    </aside>
+
+    <!-- ── MAIN ─────────────────────────────── -->
+    <main class="main">
+      <!-- ══════════════ OVERVIEW ══════════════ -->
+      <div class="sec on" id="sec-overview">
+        <div class="ph">
+          <div>
+            <div class="ph-title">COMMAND OVERVIEW</div>
+            <div class="ph-sub">// 5,000 incidents · 15 cities · 2020–2024</div>
+          </div>
+          <div class="ph-actions">
+            <button class="btn btn-ghost" onclick="refreshAll()">
+              ↺ Refresh
+            </button>
+            <button class="btn btn-primary">Export Report</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi" style="--accent: var(--blue)">
+            <div class="kpi-top">
+              <div class="kpi-icon" style="--icon-bg: var(--blue-lt)">🚨</div>
+              <span
+                class="kpi-badge"
+                style="
+                  --badge-bg: var(--blue-lt);
+                  --badge-c: var(--blue);
+                  --badge-b: rgba(59, 130, 246, 0.25);
+                "
+                >TOTAL</span
+              >
+            </div>
+            <div class="kpi-val" id="k-total">—</div>
+            <div class="kpi-lbl">Total Incidents</div>
+          </div>
+          <div class="kpi" style="--accent: var(--red)">
+            <div class="kpi-top">
+              <div class="kpi-icon" style="--icon-bg: var(--red-lt)">🔴</div>
+              <span
+                class="kpi-badge"
+                style="
+                  --badge-bg: var(--red-lt);
+                  --badge-c: var(--red);
+                  --badge-b: rgba(239, 68, 68, 0.25);
+                "
+                >CRITICAL</span
+              >
+            </div>
+            <div class="kpi-val" id="k-critical">—</div>
+            <div class="kpi-lbl">Critical Incidents</div>
+          </div>
+          <div class="kpi" style="--accent: var(--green)">
+            <div class="kpi-top">
+              <div class="kpi-icon" style="--icon-bg: var(--green-lt)">✅</div>
+              <span
+                class="kpi-badge"
+                style="
+                  --badge-bg: var(--green-lt);
+                  --badge-c: var(--green);
+                  --badge-b: rgba(34, 197, 94, 0.25);
+                "
+                id="k-arate"
+                >—%</span
+              >
+            </div>
+            <div class="kpi-val" id="k-arrests">—</div>
+            <div class="kpi-lbl">Arrests Made</div>
+          </div>
+          <div class="kpi" style="--accent: var(--amber)">
+            <div class="kpi-top">
+              <div class="kpi-icon" style="--icon-bg: var(--amber-lt)">⏱️</div>
+              <span
+                class="kpi-badge"
+                style="
+                  --badge-bg: var(--amber-lt);
+                  --badge-c: var(--amber);
+                  --badge-b: rgba(245, 158, 11, 0.25);
+                "
+                >AVG</span
+              >
+            </div>
+            <div class="kpi-val" id="k-resp">—</div>
+            <div class="kpi-lbl">Avg Response (min)</div>
+          </div>
+        </div>
+
+        <div class="gw21">
+          <div class="card">
+            <div class="card-hd">
+              <div>
+                <div class="card-title">Monthly Incident Trend</div>
+                <div class="card-sub">Incidents · arrests · critical cases</div>
+              </div>
+              <span class="tag tag-blue">2020–2024</span>
+            </div>
+            <div class="cw h290"><canvas id="c-trend"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-hd">
+              <div>
+                <div class="card-title">Crime Type Share</div>
+                <div class="card-sub">Incident distribution</div>
+              </div>
+              <span class="tag tag-cyan">Live</span>
+            </div>
+            <div class="cw h290"><canvas id="c-typepie"></canvas></div>
+          </div>
+        </div>
+
+        <div class="g2">
+          <div class="card">
+            <div class="card-hd">
+              <div>
+                <div class="card-title">Yearly Comparison</div>
+                <div class="card-sub">Incidents vs arrests per year</div>
+              </div>
+              <span class="tag tag-amber">YoY</span>
+            </div>
+            <div class="cw"><canvas id="c-yearly"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-hd">
+              <div>
+                <div class="card-title">Case Status Breakdown</div>
+                <div class="card-sub">Investigation outcomes</div>
+              </div>
+              <span class="tag tag-blue">Status</span>
+            </div>
+            <div class="cw"><canvas id="c-status"></canvas></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══════════════ HOTSPOTS ══════════════ -->
+      <div class="sec" id="sec-hotspots">
+        <div class="ph">
+          <div>
+            <div class="ph-title">CRIME HOTSPOTS</div>
+            <div class="ph-sub">// City & district incident analysis</div>
+          </div>
+        </div>
+
+        <div class="g1">
+          <div class="card">
+            <div class="card-hd">
+              <div>
+                <div class="card-title">Incidents by City</div>
+                <div class="card-sub">All 15 monitored cities</div>
+              </div>
+              <span class="tag tag-red">Hotspot</span>
+            </div>
+            <div class="cw h330"><canvas id="c-cities"></canvas></div>
+          </div>
+        </div>
+
+        <div class="g2">
+          <div class="card">
+            <div class="card-hd">
+              <div>
+                <div class="card-title">Arrest Rate by City</div>
+                <div class="card-sub">% of incidents resulting in arrest</div>
+              </div>
+              <span class="tag tag-green">Arrests</span>
+            </div>
+            <div class="cw h250"><canvas id="c-city-arrest"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-hd">
+              <div>
+                <div class="card-title">Avg Response Time by City</div>
+                <div class="card-sub">Minutes from report to response</div>
+              </div>
+              <span class="tag tag-amber">Response</span>
+            </div>
+            <div class="cw h250"><canvas id="c-city-resp"></canvas></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-hd">
+            <div>
+              <div class="card-title">District Drilldown</div>
+              <div class="card-sub">Select a city to see its districts</div>
+            </div>
+            <select
+              id="city-sel"
+              class="filter-sel"
+              onchange="loadDistricts(this.value)"
+            >
+              <option>New York</option>
+              <option>Los Angeles</option>
+              <option>Chicago</option>
+              <option>Houston</option>
+              <option>Phoenix</option>
+              <option>Philadelphia</option>
+              <option>San Antonio</option>
+              <option>San Diego</option>
+              <option>Dallas</option>
+              <option>San Jose</option>
+              <option>Austin</option>
+              <option>Jacksonville</option>
+              <option>Fort Worth</option>
+              <option>Columbus</option>
+              <option>Charlotte</option>
+            </select>
+          </div>
+          <div class="cw h250"><canvas id="c-district"></canvas></div>
+        </div>
+      </div>
+
+      <!-- ══════════════ TIME PATTERNS ══════════════ -->
+      <div class="sec" id="sec-patterns">
+        <div class="ph">
+          <div>
+            <div class="ph-title">TIME PATTERNS</div>
+            <div class="ph-sub">
+              // When crime happens — shift, day, weather
+            </div>
+          </div>
+        </div>
+
+        <div class="g2">
+          <div class="card">
+            <div class="card-hd">
+              <div>
+                <div class="card-title">Crime by Day of Week</div>
+                <div class="card-sub">Incident volume Mon–Sun</div>
+              </div>
+              <span class="tag tag-blue">Weekly</span>
+            </div>
+            <div class="cw h250"><canvas id="c-dow"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-hd">
+              <div>
+                <div class="card-title">Shift Analysis</div>
+                <div class="card-sub">Morning · Afternoon · Night</div>
+              </div>
+              <span class="tag tag-cyan">Shifts</span>
+            </div>
+            <div class="cw h250"><canvas id="c-shift"></canvas></div>
+          </div>
+        </div>
+
+        <div class="g2">
+          <div class="card">
+            <div class="card-hd">
+              <div>
+                <div class="card-title">Weather vs Crime</div>
+                <div class="card-sub">Incident count by weather condition</div>
+              </div>
+              <span class="tag tag-amber">Weather</span>
+            </div>
+            <div class="cw h250"><canvas id="c-weather"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-hd">
+              <div>
+                <div class="card-title">Crime by Location Type</div>
+                <div class="card-sub">Street · residence · commercial…</div>
+              </div>
+              <span class="tag tag-red">Location</span>
+            </div>
+            <div class="cw h250"><canvas id="c-loctype"></canvas></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══════════════ SEVERITY & RESPONSE ══════════════ -->
+      <div class="sec" id="sec-severity">
+        <div class="ph">
+          <div>
+            <div class="ph-title">SEVERITY & RESPONSE</div>
+            <div class="ph-sub">
+              // Incident severity · response times · crime types
+            </div>
+          </div>
+        </div>
+
+        <div class="g2">
+          <div class="card">
+            <div class="card-hd">
+              <div>
+                <div class="card-title">Severity Breakdown</div>
+                <div class="card-sub">Low · Medium · High · Critical</div>
+              </div>
+              <span class="tag tag-red">Severity</span>
+            </div>
+            <div class="cw h250"><canvas id="c-sev"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-hd">
+              <div>
+                <div class="card-title">Response Time by Severity</div>
+                <div class="card-sub">Avg · min · max (minutes)</div>
+              </div>
+              <span class="tag tag-amber">Response</span>
+            </div>
+            <div class="cw h250"><canvas id="c-resp-sev"></canvas></div>
+          </div>
+        </div>
+
+        <div class="g1">
+          <div class="card">
+            <div class="card-hd">
+              <div>
+                <div class="card-title">
+                  Crime Type — Incidents vs Arrest Rate
+                </div>
+                <div class="card-sub">
+                  Volume and clearance rate per crime type
+                </div>
+              </div>
+              <span class="tag tag-blue">⚡ Spark</span>
+            </div>
+            <div class="cw h290"><canvas id="c-type-arrest"></canvas></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══════════════ VICTIM ANALYSIS ══════════════ -->
+      <div class="sec" id="sec-victims">
+        <div class="ph">
+          <div>
+            <div class="ph-title">VICTIM ANALYSIS</div>
+            <div class="ph-sub">
+              // Demographics · age groups · repeat offenders
+            </div>
+          </div>
+        </div>
+
+        <div class="g2">
+          <div class="card">
+            <div class="card-hd">
+              <div>
+                <div class="card-title">Victims by Age Group</div>
+                <div class="card-sub">Age distribution of victims</div>
+              </div>
+              <span class="tag tag-blue">Age</span>
+            </div>
+            <div class="cw h250"><canvas id="c-vage"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-hd">
+              <div>
+                <div class="card-title">Victims by Gender</div>
+                <div class="card-sub">Gender breakdown</div>
+              </div>
+              <span class="tag tag-cyan">Gender</span>
+            </div>
+            <div class="cw h250"><canvas id="c-vgender"></canvas></div>
+          </div>
+        </div>
+
+        <div class="g2">
+          <div class="card">
+            <div class="card-hd">
+              <div>
+                <div class="card-title">Repeat Offender Analysis</div>
+                <div class="card-sub">Repeat vs first-time by crime type</div>
+              </div>
+              <span class="tag tag-red">Recidivism</span>
+            </div>
+            <div class="cw h250"><canvas id="c-repeat"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-hd">
+              <div>
+                <div class="card-title">Location Type Avg Damage</div>
+                <div class="card-sub">Property damage where applicable</div>
+              </div>
+              <span class="tag tag-amber">Damage</span>
+            </div>
+            <div class="cw h250"><canvas id="c-loc-dmg"></canvas></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══════════════ DAMAGE & WEAPONS ══════════════ -->
+      <div class="sec" id="sec-damage">
+        <div class="ph">
+          <div>
+            <div class="ph-title">DAMAGE & WEAPONS</div>
+            <div class="ph-sub">// Property damage · weapon use analysis</div>
+          </div>
+        </div>
+
+        <div class="g1">
+          <div class="card">
+            <div class="card-hd">
+              <div>
+                <div class="card-title">
+                  Total Property Damage by Crime Type (USD)
+                </div>
+                <div class="card-sub">
+                  Cumulative damage value across all incidents
+                </div>
+              </div>
+              <span class="tag tag-red">💰 Damage</span>
+            </div>
+            <div class="cw h290"><canvas id="c-dmg-type"></canvas></div>
+          </div>
+        </div>
+
+        <div class="g2">
+          <div class="card">
+            <div class="card-hd">
+              <div>
+                <div class="card-title">Weapon Usage Distribution</div>
+                <div class="card-sub">Type of weapon involved</div>
+              </div>
+              <span class="tag tag-amber">Weapons</span>
+            </div>
+            <div class="cw h250"><canvas id="c-weapon"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-hd">
+              <div>
+                <div class="card-title">Avg Damage per Crime Type</div>
+                <div class="card-sub">Mean property damage value</div>
+              </div>
+              <span class="tag tag-blue">Avg</span>
+            </div>
+            <div class="cw h250"><canvas id="c-dmg-avg"></canvas></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══════════════ RECORDS ══════════════ -->
+      <div class="sec" id="sec-records">
+        <div class="ph">
+          <div>
+            <div class="ph-title">INCIDENT RECORDS</div>
+            <div class="ph-sub">// Live MongoDB database — 5,000 records</div>
+          </div>
+        </div>
+
+        <div class="tbl-card">
+          <div class="tbl-top">
+            <input
+              class="srch"
+              id="srch"
+              type="text"
+              placeholder="Search city, crime type, district, status…"
+              oninput="onSearch(this.value)"
+            />
+            <select class="filter-sel" id="sev-filter" onchange="onFilter()">
+              <option value="All">All Severities</option>
+              <option value="Critical">Critical</option>
+              <option value="High">High</option>
+              <option value="Medium">Medium</option>
+              <option value="Low">Low</option>
+            </select>
+            <span class="tbl-count" id="tbl-count">Loading…</span>
+          </div>
+          <div style="overflow-x: auto">
+            <table class="data-tbl">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Date/Time</th>
+                  <th>City</th>
+                  <th>District</th>
+                  <th>Crime Type</th>
+                  <th>Severity</th>
+                  <th>Location</th>
+                  <th>Status</th>
+                  <th>Response</th>
+                  <th>Arrested</th>
+                </tr>
+              </thead>
+              <tbody id="tbl-body">
+                <tr>
+                  <td
+                    colspan="10"
+                    style="text-align: center; padding: 40px; color: var(--t4)"
+                  >
+                    Loading…
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="pg" id="pg"></div>
+        </div>
+      </div>
+
+      <!-- ══════════════ SPARK ══════════════ -->
+      <div class="sec" id="sec-spark">
+        <div class="ph">
+          <div>
+            <div class="ph-title">SPARK ANALYTICS ENGINE</div>
+            <div class="ph-sub">// Apache PySpark 3.5 — 8 distributed jobs</div>
+          </div>
+        </div>
+
+        <div class="spark-wrap">
+          <div class="spark-hd">
+            <div class="spark-logo">⚡</div>
+            <div>
+              <div class="spark-name">
+                Apache PySpark — Distributed Processing
+              </div>
+              <div class="spark-desc">
+                spark.read.csv() → df.groupBy().agg() → 8 analytical jobs →
+                results
+              </div>
+            </div>
+          </div>
+          <div class="spark-stats">
+            <div class="spark-stat">
+              <div class="spark-stat-val">5,000</div>
+              <div class="spark-stat-lbl">Records</div>
+            </div>
+            <div class="spark-stat">
+              <div class="spark-stat-val">8</div>
+              <div class="spark-stat-lbl">Spark Jobs</div>
+            </div>
+            <div class="spark-stat">
+              <div class="spark-stat-val">15</div>
+              <div class="spark-stat-lbl">Cities</div>
+            </div>
+            <div class="spark-stat">
+              <div class="spark-stat-val">10</div>
+              <div class="spark-stat-lbl">Crime Types</div>
+            </div>
+            <div class="spark-stat">
+              <div class="spark-stat-val">local[*]</div>
+              <div class="spark-stat-lbl">Mode</div>
+            </div>
+          </div>
+          <div style="padding: 22px">
+            <div class="cw h330"><canvas id="c-spark-city"></canvas></div>
+          </div>
+        </div>
+
+        <div class="g2">
+          <div class="card">
+            <div class="card-hd">
+              <div>
+                <div class="card-title">⚡ Crime Type — Total Damage</div>
+                <div class="card-sub">Spark Job 8 result</div>
+              </div>
+              <span class="tag tag-red">Spark</span>
+            </div>
+            <div class="cw h250"><canvas id="c-spark-dmg"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-hd">
+              <div>
+                <div class="card-title">⚡ Shift Crime Distribution</div>
+                <div class="card-sub">Spark Job 3 result</div>
+              </div>
+              <span class="tag tag-red">Spark</span>
+            </div>
+            <div class="cw h250"><canvas id="c-spark-shift"></canvas></div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <script>
+      /* ════════════════════════════════════════
+   CrimeIQ — Frontend Analytics Controller
+════════════════════════════════════════ */
+      const API = "http://localhost:5000/api";
+      let charts = {},
+        loaded = new Set();
+      let curPage = 1,
+        curSearch = "",
+        curFilter = "All",
+        searchTmr;
+
+      // ── Palette ────────────────────────────
+      const P = {
+        blue: "#3b82f6",
+        cyan: "#06b6d4",
+        amber: "#f59e0b",
+        red: "#ef4444",
+        green: "#22c55e",
+        purple: "#8b5cf6",
+        orange: "#f97316",
+        pink: "#ec4899",
+        teal: "#14b8a6",
+        lime: "#84cc16",
+      };
+      const PAL = Object.values(P);
+      const alpha = (c, a) =>
+        c +
+        Math.round(a * 255)
+          .toString(16)
+          .padStart(2, "0");
+
+      Chart.defaults.color = "#4d6a8a";
+      Chart.defaults.font.family = "'Barlow', sans-serif";
+
+      const BASE = {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: {
+            labels: {
+              font: { size: 11 },
+              padding: 12,
+              boxWidth: 11,
+              color: "#94adc8",
+            },
+          },
+          tooltip: {
+            backgroundColor: "#0d1e35",
+            borderColor: "rgba(59,130,246,.3)",
+            borderWidth: 1,
+            titleColor: "#e8eef8",
+            bodyColor: "#94adc8",
+            padding: 10,
+            cornerRadius: 8,
+            titleFont: { family: "'IBM Plex Mono'", size: 11 },
+            bodyFont: { family: "'IBM Plex Mono'", size: 11 },
+          },
+        },
+        scales: {
+          x: {
+            grid: { color: "rgba(59,130,246,.07)" },
+            ticks: { color: "#4d6a8a", font: { size: 11 } },
+            border: { color: "rgba(59,130,246,.15)" },
+          },
+          y: {
+            grid: { color: "rgba(59,130,246,.07)" },
+            ticks: { color: "#4d6a8a", font: { size: 11 } },
+            border: { color: "rgba(59,130,246,.15)" },
+          },
+        },
+      };
+
+      function noScale(o) {
+        return {
+          ...o,
+          scales: { x: { display: false }, y: { display: false } },
+        };
+      }
+      function noLeg(o) {
+        return { ...o, plugins: { ...o.plugins, legend: { display: false } } };
+      }
+      function hBar(o) {
+        return { ...o, indexAxis: "y" };
+      }
+
+      // ── Fetch ──────────────────────────────
+      async function get(url) {
+        try {
+          const r = await fetch(url);
+          return await r.json();
+        } catch {
+          return null;
+        }
+      }
+
+      function mk(id, cfg) {
+        if (charts[id]) charts[id].destroy();
+        const el = document.getElementById(id);
+        if (!el) return;
+        charts[id] = new Chart(el, cfg);
+      }
+
+      // ── Nav ────────────────────────────────
+      function go(name, el) {
+        document
+          .querySelectorAll(".sec")
+          .forEach((s) => s.classList.remove("on"));
+        document
+          .querySelectorAll(".nav-btn")
+          .forEach((b) => b.classList.remove("active"));
+        document.getElementById("sec-" + name).classList.add("on");
+        el.classList.add("active");
+        if (!loaded.has(name)) {
+          loadSec(name);
+          loaded.add(name);
+        }
+      }
+
+      // ── KPIs ───────────────────────────────
+      async function loadKPIs() {
+        const d = await get(`${API}/overview`);
+        if (!d) return;
+        document.getElementById("k-total").textContent =
+          d.total_incidents.toLocaleString();
+        document.getElementById("k-critical").textContent =
+          d.critical_incidents.toLocaleString();
+        document.getElementById("k-arrests").textContent =
+          d.arrests_made.toLocaleString();
+        document.getElementById("k-arate").textContent = d.arrest_rate + "%";
+        document.getElementById("k-resp").textContent = d.avg_response_min;
+        document.getElementById("live-txt").textContent =
+          `MongoDB · ${d.total_incidents.toLocaleString()} records`;
+        document.getElementById("live-sub").textContent =
+          `${d.cities_monitored} cities · $${(d.total_damage_usd / 1e6).toFixed(2)}M damage`;
+      }
+
+      // ── Overview ───────────────────────────
+      async function loadOverview() {
+        const [trend, types, yearly, status] = await Promise.all([
+          get(`${API}/monthly_trend`),
+          get(`${API}/crime_types`),
+          get(`${API}/yearly`),
+          get(`${API}/status`),
+        ]);
+
+        if (trend)
+          mk("c-trend", {
+            type: "bar",
+            data: {
+              labels: trend.map((t) => t.month),
+              datasets: [
+                {
+                  type: "bar",
+                  label: "Incidents",
+                  data: trend.map((t) => t.incidents),
+                  backgroundColor: alpha(P.blue, 0.25),
+                  borderColor: P.blue,
+                  borderWidth: 1.5,
+                  borderRadius: 4,
+                  yAxisID: "y",
+                },
+                {
+                  type: "line",
+                  label: "Arrests",
+                  data: trend.map((t) => t.arrests),
+                  borderColor: P.green,
+                  backgroundColor: "transparent",
+                  tension: 0.4,
+                  pointRadius: 3,
+                  pointBackgroundColor: P.green,
+                  borderWidth: 2,
+                  yAxisID: "y",
+                },
+                {
+                  type: "line",
+                  label: "Critical",
+                  data: trend.map((t) => t.critical),
+                  borderColor: P.red,
+                  backgroundColor: "transparent",
+                  tension: 0.4,
+                  pointRadius: 3,
+                  pointBackgroundColor: P.red,
+                  borderWidth: 2,
+                  borderDash: [4, 3],
+                  yAxisID: "y",
+                },
+              ],
+            },
+            options: BASE,
+          });
+
+        if (types)
+          mk("c-typepie", {
+            type: "doughnut",
+            data: {
+              labels: types.map((t) => t.crime_type),
+              datasets: [
+                {
+                  data: types.map((t) => t.count),
+                  backgroundColor: PAL.map((c) => alpha(c, 0.3)),
+                  borderColor: PAL,
+                  borderWidth: 2,
+                  hoverOffset: 6,
+                },
+              ],
+            },
+            options: { ...noScale(BASE), cutout: "62%" },
+          });
+
+        if (yearly)
+          mk("c-yearly", {
+            type: "bar",
+            data: {
+              labels: yearly.map((y) => y.year),
+              datasets: [
+                {
+                  label: "Incidents",
+                  data: yearly.map((y) => y.incidents),
+                  backgroundColor: alpha(P.blue, 0.3),
+                  borderColor: P.blue,
+                  borderWidth: 1.5,
+                  borderRadius: 5,
+                },
+                {
+                  label: "Arrests",
+                  data: yearly.map((y) => y.arrests),
+                  backgroundColor: alpha(P.green, 0.3),
+                  borderColor: P.green,
+                  borderWidth: 1.5,
+                  borderRadius: 5,
+                },
+              ],
+            },
+            options: BASE,
+          });
+
+        if (status)
+          mk("c-status", {
+            type: "doughnut",
+            data: {
+              labels: status.map((s) => s.status),
+              datasets: [
+                {
+                  data: status.map((s) => s.count),
+                  backgroundColor: [
+                    alpha(P.green, 0.3),
+                    alpha(P.blue, 0.3),
+                    alpha(P.amber, 0.3),
+                    alpha(P.red, 0.3),
+                    alpha(P.purple, 0.3),
+                  ],
+                  borderColor: [P.green, P.blue, P.amber, P.red, P.purple],
+                  borderWidth: 2,
+                  hoverOffset: 5,
+                },
+              ],
+            },
+            options: { ...noScale(BASE), cutout: "58%" },
+          });
+      }
+
+      // ── Hotspots ───────────────────────────
+      async function loadHotspots() {
+        const cities = await get(`${API}/cities`);
+        if (cities) {
+          mk("c-cities", {
+            type: "bar",
+            data: {
+              labels: cities.map((c) => c.city),
+              datasets: [
+                {
+                  label: "Incidents",
+                  data: cities.map((c) => c.incidents),
+                  backgroundColor: PAL.map((c) => alpha(c, 0.3)),
+                  borderColor: PAL,
+                  borderWidth: 1.5,
+                  borderRadius: 5,
+                },
+              ],
+            },
+            options: noLeg(BASE),
+          });
+
+          mk("c-city-arrest", {
+            type: "bar",
+            data: {
+              labels: cities.map((c) => c.city),
+              datasets: [
+                {
+                  label: "Arrest Rate %",
+                  data: cities.map((c) => c.arrest_rate),
+                  backgroundColor: alpha(P.green, 0.25),
+                  borderColor: P.green,
+                  borderWidth: 1.5,
+                  borderRadius: 5,
+                },
+              ],
+            },
+            options: noLeg(BASE),
+          });
+
+          mk("c-city-resp", {
+            type: "bar",
+            data: {
+              labels: cities.map((c) => c.city),
+              datasets: [
+                {
+                  label: "Avg Response (min)",
+                  data: cities.map((c) => c.avg_response),
+                  backgroundColor: alpha(P.amber, 0.25),
+                  borderColor: P.amber,
+                  borderWidth: 1.5,
+                  borderRadius: 5,
+                },
+              ],
+            },
+            options: noLeg(BASE),
+          });
+        }
+        loadDistricts("New York");
+      }
+
+      async function loadDistricts(city) {
+        const d = await get(
+          `${API}/districts?city=${encodeURIComponent(city)}`,
+        );
+        if (!d) return;
+        mk("c-district", {
+          type: "bar",
+          data: {
+            labels: d.map((x) => x.district),
+            datasets: [
+              {
+                label: "Incidents",
+                data: d.map((x) => x.incidents),
+                backgroundColor: alpha(P.cyan, 0.25),
+                borderColor: P.cyan,
+                borderWidth: 1.5,
+                borderRadius: 5,
+              },
+            ],
+          },
+          options: noLeg(BASE),
+        });
+      }
+
+      // ── Time Patterns ──────────────────────
+      async function loadPatterns() {
+        const [dow, shifts, weather, locs] = await Promise.all([
+          get(`${API}/day_of_week`),
+          get(`${API}/shifts`),
+          get(`${API}/weather`),
+          get(`${API}/locations`),
+        ]);
+
+        if (dow)
+          mk("c-dow", {
+            type: "bar",
+            data: {
+              labels: dow.map((d) => d.day.slice(0, 3)),
+              datasets: [
+                {
+                  label: "Incidents",
+                  data: dow.map((d) => d.count),
+                  backgroundColor: alpha(P.blue, 0.25),
+                  borderColor: P.blue,
+                  borderWidth: 1.5,
+                  borderRadius: 5,
+                },
+                {
+                  label: "Arrests",
+                  data: dow.map((d) => d.arrests),
+                  backgroundColor: alpha(P.green, 0.25),
+                  borderColor: P.green,
+                  borderWidth: 1.5,
+                  borderRadius: 5,
+                },
+              ],
+            },
+            options: BASE,
+          });
+
+        if (shifts)
+          mk("c-shift", {
+            type: "doughnut",
+            data: {
+              labels: shifts.map((s) => s.shift),
+              datasets: [
+                {
+                  data: shifts.map((s) => s.count),
+                  backgroundColor: [
+                    alpha(P.amber, 0.35),
+                    alpha(P.blue, 0.35),
+                    alpha(P.purple, 0.35),
+                  ],
+                  borderColor: [P.amber, P.blue, P.purple],
+                  borderWidth: 2,
+                  hoverOffset: 5,
+                },
+              ],
+            },
+            options: { ...noScale(BASE), cutout: "55%" },
+          });
+
+        if (weather)
+          mk("c-weather", {
+            type: "bar",
+            data: {
+              labels: weather.map((w) => w.weather),
+              datasets: [
+                {
+                  label: "Incidents",
+                  data: weather.map((w) => w.count),
+                  backgroundColor: alpha(P.cyan, 0.25),
+                  borderColor: P.cyan,
+                  borderWidth: 1.5,
+                  borderRadius: 5,
+                },
+              ],
+            },
+            options: noLeg(BASE),
+          });
+
+        if (locs)
+          mk("c-loctype", {
+            type: "bar",
+            data: {
+              labels: locs.map((l) => l.location),
+              datasets: [
+                {
+                  label: "Incidents",
+                  data: locs.map((l) => l.count),
+                  backgroundColor: alpha(P.orange, 0.25),
+                  borderColor: P.orange,
+                  borderWidth: 1.5,
+                  borderRadius: 5,
+                },
+              ],
+            },
+            options: { ...noLeg(BASE), indexAxis: "y" },
+          });
+      }
+
+      // ── Severity ───────────────────────────
+      async function loadSeverity() {
+        const [sev, resp, types] = await Promise.all([
+          get(`${API}/severity`),
+          get(`${API}/response_time`),
+          get(`${API}/crime_types`),
+        ]);
+
+        if (sev)
+          mk("c-sev", {
+            type: "doughnut",
+            data: {
+              labels: sev.map((s) => s.severity),
+              datasets: [
+                {
+                  data: sev.map((s) => s.count),
+                  backgroundColor: [
+                    alpha(P.red, 0.35),
+                    alpha(P.amber, 0.35),
+                    alpha(P.blue, 0.35),
+                    alpha(P.green, 0.35),
+                  ],
+                  borderColor: [P.red, P.amber, P.blue, P.green],
+                  borderWidth: 2,
+                  hoverOffset: 5,
+                },
+              ],
+            },
+            options: { ...noScale(BASE), cutout: "58%" },
+          });
+
+        if (resp)
+          mk("c-resp-sev", {
+            type: "bar",
+            data: {
+              labels: resp.map((r) => r.severity),
+              datasets: [
+                {
+                  label: "Avg (min)",
+                  data: resp.map((r) => r.avg),
+                  backgroundColor: alpha(P.amber, 0.3),
+                  borderColor: P.amber,
+                  borderWidth: 1.5,
+                  borderRadius: 5,
+                },
+                {
+                  label: "Max (min)",
+                  data: resp.map((r) => r.max),
+                  backgroundColor: alpha(P.red, 0.2),
+                  borderColor: P.red,
+                  borderWidth: 1.5,
+                  borderRadius: 5,
+                },
+              ],
+            },
+            options: BASE,
+          });
+
+        if (types)
+          mk("c-type-arrest", {
+            type: "bar",
+            data: {
+              labels: types.map((t) => t.crime_type),
+              datasets: [
+                {
+                  label: "Incidents",
+                  data: types.map((t) => t.count),
+                  backgroundColor: alpha(P.blue, 0.25),
+                  borderColor: P.blue,
+                  borderWidth: 1.5,
+                  borderRadius: 5,
+                  yAxisID: "y",
+                },
+                {
+                  type: "line",
+                  label: "Arrest Rate %",
+                  data: types.map((t) => t.arrest_rate),
+                  borderColor: P.green,
+                  backgroundColor: "transparent",
+                  tension: 0.4,
+                  pointRadius: 5,
+                  pointBackgroundColor: P.green,
+                  borderWidth: 2,
+                  yAxisID: "y1",
+                },
+              ],
+            },
+            options: {
+              ...BASE,
+              scales: {
+                ...BASE.scales,
+                y: { ...BASE.scales.y, position: "left" },
+                y1: {
+                  ...BASE.scales.y,
+                  position: "right",
+                  grid: { drawOnChartArea: false },
+                  min: 0,
+                  max: 100,
+                },
+              },
+            },
+          });
+      }
+
+      // ── Victims ────────────────────────────
+      async function loadVictims() {
+        const [vics, repeat, locs] = await Promise.all([
+          get(`${API}/victims`),
+          get(`${API}/repeat_offenders`),
+          get(`${API}/locations`),
+        ]);
+
+        if (vics) {
+          mk("c-vage", {
+            type: "bar",
+            data: {
+              labels: vics.age_groups.map((a) => a.age_group),
+              datasets: [
+                {
+                  label: "Victims",
+                  data: vics.age_groups.map((a) => a.count),
+                  backgroundColor: PAL.map((c) => alpha(c, 0.3)),
+                  borderColor: PAL,
+                  borderWidth: 1.5,
+                  borderRadius: 5,
+                },
+              ],
+            },
+            options: noLeg(BASE),
+          });
+
+          mk("c-vgender", {
+            type: "doughnut",
+            data: {
+              labels: vics.genders.map((g) => g.gender),
+              datasets: [
+                {
+                  data: vics.genders.map((g) => g.count),
+                  backgroundColor: [
+                    alpha(P.blue, 0.4),
+                    alpha(P.pink, 0.4),
+                    alpha(P.teal, 0.4),
+                  ],
+                  borderColor: [P.blue, P.pink, P.teal],
+                  borderWidth: 2,
+                },
+              ],
+            },
+            options: { ...noScale(BASE), cutout: "60%" },
+          });
+        }
+
+        if (repeat) {
+          const yes = repeat.filter((r) => r.repeat === "Yes").slice(0, 8);
+          const no = repeat.filter((r) => r.repeat === "No").slice(0, 8);
+          const labels = [
+            ...new Set([
+              ...yes.map((r) => r.crime_type),
+              ...no.map((r) => r.crime_type),
+            ]),
+          ];
+          mk("c-repeat", {
+            type: "bar",
+            data: {
+              labels,
+              datasets: [
+                {
+                  label: "Repeat Offender",
+                  data: labels.map(
+                    (l) => yes.find((r) => r.crime_type === l)?.count || 0,
+                  ),
+                  backgroundColor: alpha(P.red, 0.3),
+                  borderColor: P.red,
+                  borderWidth: 1.5,
+                  borderRadius: 5,
+                },
+                {
+                  label: "First Time",
+                  data: labels.map(
+                    (l) => no.find((r) => r.crime_type === l)?.count || 0,
+                  ),
+                  backgroundColor: alpha(P.blue, 0.3),
+                  borderColor: P.blue,
+                  borderWidth: 1.5,
+                  borderRadius: 5,
+                },
+              ],
+            },
+            options: BASE,
+          });
+        }
+
+        if (locs)
+          mk("c-loc-dmg", {
+            type: "bar",
+            data: {
+              labels: locs.map((l) => l.location),
+              datasets: [
+                {
+                  label: "Avg Damage $",
+                  data: locs.map((l) => l.avg_damage),
+                  backgroundColor: alpha(P.amber, 0.3),
+                  borderColor: P.amber,
+                  borderWidth: 1.5,
+                  borderRadius: 5,
+                },
+              ],
+            },
+            options: { ...noLeg(hBar(BASE)) },
+          });
+      }
+
+      // ── Damage ─────────────────────────────
+      async function loadDamage() {
+        const [dmg, weapons] = await Promise.all([
+          get(`${API}/damage`),
+          get(`${API}/weapons`),
+        ]);
+
+        if (dmg) {
+          mk("c-dmg-type", {
+            type: "bar",
+            data: {
+              labels: dmg.map((d) => d.crime_type),
+              datasets: [
+                {
+                  label: "Total Damage (USD)",
+                  data: dmg.map((d) => d.total_damage),
+                  backgroundColor: PAL.map((c) => alpha(c, 0.3)),
+                  borderColor: PAL,
+                  borderWidth: 1.5,
+                  borderRadius: 5,
+                },
+              ],
+            },
+            options: noLeg(BASE),
+          });
+
+          mk("c-dmg-avg", {
+            type: "bar",
+            data: {
+              labels: dmg.map((d) => d.crime_type),
+              datasets: [
+                {
+                  label: "Avg Damage $",
+                  data: dmg.map((d) => d.avg_damage),
+                  backgroundColor: alpha(P.amber, 0.3),
+                  borderColor: P.amber,
+                  borderWidth: 1.5,
+                  borderRadius: 5,
+                },
+              ],
+            },
+            options: noLeg(hBar(BASE)),
+          });
+        }
+
+        if (weapons)
+          mk("c-weapon", {
+            type: "doughnut",
+            data: {
+              labels: weapons.map((w) => w.weapon),
+              datasets: [
+                {
+                  data: weapons.map((w) => w.count),
+                  backgroundColor: PAL.map((c) => alpha(c, 0.35)),
+                  borderColor: PAL,
+                  borderWidth: 2,
+                  hoverOffset: 5,
+                },
+              ],
+            },
+            options: { ...noScale(BASE), cutout: "55%" },
+          });
+      }
+
+      // ── Records ────────────────────────────
+      async function loadRecs(page = 1, search = "", filter = "All") {
+        const url =
+          `${API}/records?page=${page}&limit=50` +
+          `&search=${encodeURIComponent(search)}` +
+          `&filter=${encodeURIComponent(filter === "All" ? "" : filter)}`;
+        const d = await get(url);
+        if (!d) return;
+        curPage = page;
+
+        const sevClass = {
+          Critical: "sev-critical",
+          High: "sev-high",
+          Medium: "sev-medium",
+          Low: "sev-low",
+        };
+        const statusColor = {
+          Arrested: P.green,
+          "Under Investigation": P.blue,
+          Closed: P.teal,
+          Pending: P.amber,
+          Unsolved: P.red,
+        };
+
+        document.getElementById("tbl-body").innerHTML = d.records
+          .map(
+            (r) => `
+    <tr>
+      <td style="font-family:var(--font-mono);color:var(--cyan);font-size:11px">${r.crime_id}</td>
+      <td style="font-family:var(--font-mono);font-size:11px;color:var(--t3)">${r.date_time}</td>
+      <td style="font-weight:600">${r.city}</td>
+      <td style="color:var(--t2)">${r.district}</td>
+      <td style="color:var(--t1)">${r.crime_type}</td>
+      <td><span class="sev ${sevClass[r.severity] || ""}">${r.severity}</span></td>
+      <td style="color:var(--t3)">${r.location_type}</td>
+      <td>
+        <span class="status-dot" style="background:${statusColor[r.status] || "#888"}"></span>
+        <span style="font-size:12px">${r.status}</span>
+      </td>
+      <td style="font-family:var(--font-mono);font-size:12px">${r.response_time_min}m</td>
+      <td style="text-align:center">
+        ${
+          r.arrests_made
+            ? '<span style="color:var(--green);font-size:16px">✓</span>'
+            : '<span style="color:var(--t4);font-size:16px">—</span>'
+        }
+      </td>
+    </tr>`,
+          )
+          .join("");
+
+        document.getElementById("tbl-count").textContent =
+          `${(page - 1) * 50 + 1}–${Math.min(page * 50, d.total)} of ${d.total.toLocaleString()}`;
+
+        buildPg(page, d.pages);
+      }
+
+      function buildPg(cur, total) {
+        const el = document.getElementById("pg");
+        let pages = [];
+        for (let i = Math.max(1, cur - 3); i <= Math.min(total, cur + 3); i++)
+          pages.push(i);
+        el.innerHTML = `
+    <button class="pgb" onclick="loadRecs(1,'${curSearch}','${curFilter}')" ${cur === 1 ? "disabled" : ""}>«</button>
+    <button class="pgb" onclick="loadRecs(${cur - 1},'${curSearch}','${curFilter}')" ${cur === 1 ? "disabled" : ""}>‹</button>
+    ${pages.map((p) => `<button class="pgb ${p === cur ? "act" : ""}" onclick="loadRecs(${p},'${curSearch}','${curFilter}')">${p}</button>`).join("")}
+    <button class="pgb" onclick="loadRecs(${cur + 1},'${curSearch}','${curFilter}')" ${cur === total ? "disabled" : ""}>›</button>
+    <button class="pgb" onclick="loadRecs(${total},'${curSearch}','${curFilter}')" ${cur === total ? "disabled" : ""}>»</button>`;
+      }
+
+      function onSearch(v) {
+        curSearch = v;
+        clearTimeout(searchTmr);
+        searchTmr = setTimeout(() => loadRecs(1, v, curFilter), 380);
+      }
+
+      function onFilter() {
+        curFilter = document.getElementById("sev-filter").value;
+        loadRecs(1, curSearch, curFilter);
+      }
+
+      // ── Spark ──────────────────────────────
+      async function loadSpark() {
+        const [cities, dmg, shifts] = await Promise.all([
+          get(`${API}/cities`),
+          get(`${API}/damage`),
+          get(`${API}/shifts`),
+        ]);
+
+        if (cities)
+          mk("c-spark-city", {
+            type: "bar",
+            data: {
+              labels: cities.map((c) => c.city),
+              datasets: [
+                {
+                  label: "Total Incidents",
+                  data: cities.map((c) => c.incidents),
+                  backgroundColor: alpha(P.blue, 0.3),
+                  borderColor: P.blue,
+                  borderWidth: 1.5,
+                  borderRadius: 5,
+                  yAxisID: "y",
+                },
+                {
+                  type: "line",
+                  label: "Arrest Rate %",
+                  data: cities.map((c) => c.arrest_rate),
+                  borderColor: P.green,
+                  backgroundColor: "transparent",
+                  tension: 0.4,
+                  pointRadius: 4,
+                  pointBackgroundColor: P.green,
+                  borderWidth: 2,
+                  yAxisID: "y1",
+                },
+              ],
+            },
+            options: {
+              ...BASE,
+              scales: {
+                ...BASE.scales,
+                y: { ...BASE.scales.y, position: "left" },
+                y1: {
+                  ...BASE.scales.y,
+                  position: "right",
+                  grid: { drawOnChartArea: false },
+                  min: 0,
+                  max: 100,
+                },
+              },
+            },
+          });
+
+        if (dmg)
+          mk("c-spark-dmg", {
+            type: "bar",
+            data: {
+              labels: dmg.map((d) => d.crime_type),
+              datasets: [
+                {
+                  label: "Total Damage $",
+                  data: dmg.map((d) => d.total_damage),
+                  backgroundColor: PAL.map((c) => alpha(c, 0.3)),
+                  borderColor: PAL,
+                  borderWidth: 1.5,
+                  borderRadius: 5,
+                },
+              ],
+            },
+            options: noLeg(BASE),
+          });
+
+        if (shifts)
+          mk("c-spark-shift", {
+            type: "polarArea",
+            data: {
+              labels: shifts.map((s) => s.shift),
+              datasets: [
+                {
+                  data: shifts.map((s) => s.count),
+                  backgroundColor: [
+                    alpha(P.amber, 0.45),
+                    alpha(P.blue, 0.45),
+                    alpha(P.purple, 0.45),
+                  ],
+                  borderColor: [P.amber, P.blue, P.purple],
+                  borderWidth: 2,
+                },
+              ],
+            },
+            options: { ...noScale(BASE) },
+          });
+      }
+
+      // ── Section router ─────────────────────
+      function loadSec(n) {
+        const map = {
+          overview: "loadOverview",
+          hotspots: "loadHotspots",
+          patterns: "loadPatterns",
+          severity: "loadSeverity",
+          victims: "loadVictims",
+          damage: "loadDamage",
+          records: () => loadRecs(1, "", "All"),
+          spark: "loadSpark",
+        };
+        if (typeof map[n] === "string") window[map[n]]();
+        else if (typeof map[n] === "function") map[n]();
+      }
+
+      async function refreshAll() {
+        loaded.clear();
+        Object.values(charts).forEach((c) => c.destroy());
+        charts = {};
+        await loadKPIs();
+        await loadOverview();
+        loaded.add("overview");
+      }
+
+      // ── Init ───────────────────────────────
+      async function init() {
+        await loadKPIs();
+        await loadOverview();
+        loaded.add("overview");
+        setTimeout(() => {
+          const l = document.getElementById("loader");
+          l.classList.add("hide");
+          setTimeout(() => l.remove(), 450);
+        }, 1800);
+      }
+
+      init();
+    </script>
+  </body>
+</html>
