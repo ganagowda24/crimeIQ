@@ -3,35 +3,75 @@ CrimeIQ — Flask Backend API
 MongoDB + REST endpoints for crime analytics
 Run: python app.py
 """
-from flask import Flask, jsonify, request
+import csv, os, sys
+from flask import Flask, jsonify, request, send_from_directory
 from flask_cors import CORS
 from pymongo import MongoClient
-import csv, os
+from pymongo.errors import PyMongoError, ServerSelectionTimeoutError
 
-app = Flask(__name__)
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+if hasattr(sys.stderr, "reconfigure"):
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+
+FRONTEND_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "../frontend"))
+
+app = Flask(__name__, static_folder=FRONTEND_DIR)
 CORS(app)
 
-client = MongoClient(os.environ.get("MONGO_URI","mongodb://localhost:27017/"))
+MONGO_URI = os.environ.get("MONGO_URI", "mongodb://localhost:27017/")
+client = MongoClient(MONGO_URI, serverSelectionTimeoutMS=3000)
 db     = client["crimeiq_db"]
 col    = db["crimes"]
 
+# ── Global Error Handler for MongoDB / DB issues ──────────────
+@app.errorhandler(PyMongoError)
+def handle_mongo_error(e):
+    return jsonify({
+        "error": "Database error",
+        "message": "MongoDB is currently unavailable. Please verify the service is running.",
+        "details": str(e)
+    }), 503
+
+# ── Serve Frontend ────────────────────────────────────────────
+@app.route("/")
+def index():
+    return send_from_directory(FRONTEND_DIR, "index.html")
+
+@app.route("/<path:filename>")
+def serve_static(filename):
+    file_path = os.path.join(FRONTEND_DIR, filename)
+    if os.path.isfile(file_path):
+        return send_from_directory(FRONTEND_DIR, filename)
+    return send_from_directory(FRONTEND_DIR, "index.html")
+
 # ── Load CSV into MongoDB on first run ────────────────────────
 def load_data():
-    if col.count_documents({}) > 0:
-        print(f"✅ MongoDB ready — {col.count_documents({}):,} records"); return
-    path = os.path.join(os.path.dirname(__file__),"../data/crime_data.csv")
-    recs = []
-    with open(path, newline="") as f:
-        for r in csv.DictReader(f):
-            r["officers_deployed"]    = int(r["officers_deployed"])
-            r["response_time_min"]    = float(r["response_time_min"])
-            r["property_damage_usd"]  = float(r["property_damage_usd"])
-            r["arrests_made"]         = int(r["arrests_made"])
-            r["latitude"]             = float(r["latitude"])
-            r["longitude"]            = float(r["longitude"])
-            recs.append(r)
-    col.insert_many(recs)
-    print(f"✅ Inserted {len(recs):,} records into MongoDB")
+    try:
+        if col.count_documents({}) > 0:
+            print(f"✅ MongoDB ready — {col.count_documents({}):,} records")
+            return
+        path = os.path.join(os.path.dirname(__file__), "../data/crime_data.csv")
+        if not os.path.exists(path):
+            print(f"⚠️ Dataset CSV not found at {path}. Please run generate_dataset.py first.")
+            return
+        recs = []
+        with open(path, newline="", encoding="utf-8") as f:
+            for r in csv.DictReader(f):
+                r["officers_deployed"]    = int(r["officers_deployed"])
+                r["response_time_min"]    = float(r["response_time_min"])
+                r["property_damage_usd"]  = float(r["property_damage_usd"])
+                r["arrests_made"]         = int(r["arrests_made"])
+                r["latitude"]             = float(r["latitude"])
+                r["longitude"]            = float(r["longitude"])
+                recs.append(r)
+        if recs:
+            col.insert_many(recs)
+            print(f"✅ Inserted {len(recs):,} records into MongoDB")
+    except ServerSelectionTimeoutError:
+        print(f"⚠️ Warning: Could not connect to MongoDB at {MONGO_URI}. Please ensure MongoDB is running.")
+    except Exception as e:
+        print(f"⚠️ Data load error: {e}")
 
 def agg(pipeline): return list(col.aggregate(pipeline))
 
@@ -56,10 +96,10 @@ def overview():
         "total_incidents":   total,
         "critical_incidents":critical,
         "arrests_made":      arrested,
-        "arrest_rate":       round(arrested/total*100,1),
-        "avg_response_min":  round(r.get("avg_response",0),1),
-        "total_damage_usd":  round(r.get("total_damage",0),2),
-        "total_officers":    r.get("total_officers",0),
+        "arrest_rate":       round((arrested / total * 100), 1) if total > 0 else 0.0,
+        "avg_response_min":  round(r.get("avg_response") or 0, 1),
+        "total_damage_usd":  round(r.get("total_damage") or 0, 2),
+        "total_officers":    r.get("total_officers") or 0,
         "cities_monitored":  len(col.distinct("city")),
     })
 
@@ -73,9 +113,9 @@ def crime_types():
         {"$sort":{"count":-1}}
     ])
     return jsonify([{"crime_type":r["_id"],"count":r["count"],
-                     "arrests":r["arrests"],
-                     "arrest_rate":round(r["arrests"]/r["count"]*100,1),
-                     "avg_response":round(r["avg_response"],1)} for r in res])
+                     "arrests":r.get("arrests", 0),
+                     "arrest_rate":round((r["arrests"] / r["count"] * 100), 1) if r.get("count", 0) > 0 else 0.0,
+                     "avg_response":round(r.get("avg_response") or 0, 1)} for r in res])
 
 # ── Severity breakdown ─────────────────────────────────────────
 @app.route("/api/severity")
@@ -86,7 +126,7 @@ def severity():
         {"$sort":{"count":-1}}
     ])
     return jsonify([{"severity":r["_id"],"count":r["count"],
-                     "avg_response":round(r["avg_response"],1)} for r in res])
+                     "avg_response":round(r.get("avg_response") or 0, 1)} for r in res])
 
 # ── City stats ─────────────────────────────────────────────────
 @app.route("/api/cities")
@@ -100,11 +140,11 @@ def cities():
         {"$sort":{"incidents":-1}}
     ])
     return jsonify([{"city":r["_id"],"incidents":r["incidents"],
-                     "arrests":r["arrests"],
-                     "arrest_rate":round(r["arrests"]/r["incidents"]*100,1),
-                     "critical":r["critical"],
-                     "avg_response":round(r["avg_response"],1),
-                     "total_damage":round(r["total_damage"],2)} for r in res])
+                     "arrests":r.get("arrests", 0),
+                     "arrest_rate":round((r["arrests"] / r["incidents"] * 100), 1) if r.get("incidents", 0) > 0 else 0.0,
+                     "critical":r.get("critical", 0),
+                     "avg_response":round(r.get("avg_response") or 0, 1),
+                     "total_damage":round(r.get("total_damage") or 0, 2)} for r in res])
 
 # ── District hotspots ──────────────────────────────────────────
 @app.route("/api/districts")
@@ -118,8 +158,8 @@ def districts():
         {"$sort":{"incidents":-1}}
     ])
     return jsonify([{"district":r["_id"],"incidents":r["incidents"],
-                     "arrests":r["arrests"],
-                     "avg_response":round(r["avg_response"],1)} for r in res])
+                     "arrests":r.get("arrests", 0),
+                     "avg_response":round(r.get("avg_response") or 0, 1)} for r in res])
 
 # ── Monthly trend ──────────────────────────────────────────────
 @app.route("/api/monthly_trend")
@@ -279,30 +319,42 @@ def yearly():
 # ── Paginated records ──────────────────────────────────────────
 @app.route("/api/records")
 def records():
-    page   = int(request.args.get("page",1))
-    limit  = int(request.args.get("limit",50))
-    search = request.args.get("search","").strip()
-    filt   = request.args.get("filter","").strip()
+    try:
+        page = max(1, int(request.args.get("page", 1)))
+    except (ValueError, TypeError):
+        page = 1
+    try:
+        limit = max(1, min(200, int(request.args.get("limit", 50))))
+    except (ValueError, TypeError):
+        limit = 50
+    search = request.args.get("search", "").strip()
+    filt   = request.args.get("filter", "").strip()
 
     query = {}
     if search:
         query["$or"] = [
-            {"city":       {"$regex":search,"$options":"i"}},
-            {"crime_type": {"$regex":search,"$options":"i"}},
-            {"district":   {"$regex":search,"$options":"i"}},
-            {"status":     {"$regex":search,"$options":"i"}},
-            {"crime_id":   {"$regex":search,"$options":"i"}},
+            {"city":       {"$regex": search, "$options": "i"}},
+            {"crime_type": {"$regex": search, "$options": "i"}},
+            {"district":   {"$regex": search, "$options": "i"}},
+            {"status":     {"$regex": search, "$options": "i"}},
+            {"crime_id":   {"$regex": search, "$options": "i"}},
         ]
     if filt and filt != "All":
         query["severity"] = filt
 
     total = col.count_documents(query)
-    docs  = list(col.find(query,{"_id":0})
-                    .skip((page-1)*limit).limit(limit))
-    return jsonify({"records":docs,"total":total,
-                    "page":page,"pages":(total+limit-1)//limit})
+    docs  = list(col.find(query, {"_id": 0})
+                    .skip((page - 1) * limit).limit(limit))
+    pages = max(1, (total + limit - 1) // limit) if total > 0 else 1
+    return jsonify({
+        "records": docs,
+        "total": total,
+        "page": page,
+        "pages": pages
+    })
 
 if __name__ == "__main__":
-    print("🚔 Starting CrimeIQ API...")
+    print("🚔 Starting CrimeIQ Command Center & API...")
     load_data()
+    print("🌐 Dashboard & API running at: http://localhost:5000/")
     app.run(debug=True, port=5000, host="0.0.0.0")

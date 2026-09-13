@@ -949,7 +949,9 @@
             <button class="btn btn-ghost" onclick="refreshAll()">
               ↺ Refresh
             </button>
-            <button class="btn btn-primary">Export Report</button>
+            <button class="btn btn-primary" onclick="exportReport()">
+              Export Report
+            </button>
           </div>
         </div>
 
@@ -1500,7 +1502,9 @@
       /* ════════════════════════════════════════
    CrimeIQ — Frontend Analytics Controller
 ════════════════════════════════════════ */
-      const API = "http://localhost:5000/api";
+      const API = window.location.protocol.startsWith("http")
+        ? `${window.location.origin}/api`
+        : "http://localhost:5000/api";
       let charts = {},
         loaded = new Set();
       let curPage = 1,
@@ -1615,10 +1619,23 @@
         }
       }
 
+      // ── Export Report ──────────────────────
+      function exportReport() {
+        window.print();
+      }
+
       // ── KPIs ───────────────────────────────
       async function loadKPIs() {
         const d = await get(`${API}/overview`);
-        if (!d) return;
+        if (!d) {
+          document.getElementById("live-txt").textContent = "API Offline";
+          document.getElementById("live-sub").textContent = "Check MongoDB & app.py";
+          const dot = document.querySelector(".live-dot");
+          if (dot) dot.style.background = "var(--red)";
+          return;
+        }
+        const dot = document.querySelector(".live-dot");
+        if (dot) dot.style.background = "var(--green)";
         document.getElementById("k-total").textContent =
           d.total_incidents.toLocaleString();
         document.getElementById("k-critical").textContent =

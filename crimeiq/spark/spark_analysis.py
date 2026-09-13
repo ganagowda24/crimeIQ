@@ -3,7 +3,39 @@ CrimeIQ — PySpark Analytics Engine
 8 distributed analytics jobs on crime data
 Run: python spark_analysis.py
 """
-import os
+import os, sys
+
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+if hasattr(sys.stderr, "reconfigure"):
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+
+# Spark requires Java 8, 11, or 17 LTS. Java 24+ removes internal methods (Subject.getSubject).
+# Automatically locate a compatible JDK if available.
+def ensure_compatible_java():
+    current_java = os.environ.get("JAVA_HOME", "")
+    needs_check = False
+    if not current_java:
+        needs_check = True
+    elif any(ver in current_java for ver in ["jdk-24", "jdk-25", "jdk-26", "jdk-27"]):
+        needs_check = True
+
+    if needs_check:
+        candidates = [
+            r"C:\Program Files\Java\jdk-17",
+            r"C:\Program Files\Java\jdk-11",
+            r"C:\Program Files\Eclipse Adoptium\jdk-17",
+            r"C:\Program Files\Eclipse Adoptium\jdk-11",
+            "/usr/lib/jvm/java-17-openjdk",
+            "/usr/lib/jvm/java-11-openjdk",
+        ]
+        for c in candidates:
+            if os.path.exists(c):
+                os.environ["JAVA_HOME"] = c
+                break
+
+ensure_compatible_java()
+
 from pyspark.sql import SparkSession
 from pyspark.sql.functions import (
     col, avg, count, sum as spark_sum, max as spark_max,
@@ -11,18 +43,24 @@ from pyspark.sql.functions import (
     stddev
 )
 
-CSV = os.path.join(os.path.dirname(__file__),"../data/crime_data.csv")
+CSV = os.path.abspath(os.path.join(os.path.dirname(__file__), "../data/crime_data.csv")).replace("\\", "/")
 
 def main():
     print("\n" + "═"*62)
     print("  🚔  CrimeIQ — PySpark Big Data Analytics Engine")
     print("═"*62 + "\n")
 
-    spark = SparkSession.builder \
-        .appName("CrimeIQ_Analytics") \
-        .master("local[*]") \
-        .getOrCreate()
-    spark.sparkContext.setLogLevel("ERROR")
+    try:
+        spark = SparkSession.builder \
+            .appName("CrimeIQ_Analytics") \
+            .master("local[*]") \
+            .getOrCreate()
+        spark.sparkContext.setLogLevel("ERROR")
+    except Exception as e:
+        print(f"❌ Failed to start SparkSession: {e}")
+        print("💡 Note: Apache Spark requires Java 8, 11, or 17 (LTS).")
+        print(f"   Current JAVA_HOME: {os.environ.get('JAVA_HOME', 'Not Set')}")
+        sys.exit(1)
 
     df = spark.read.csv(CSV, header=True, inferSchema=True)
     total = df.count()

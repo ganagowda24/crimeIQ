@@ -2,8 +2,13 @@
 CrimeIQ — Crime Pattern & City Safety Analytics
 Dataset Generator — 5000 realistic crime records
 """
-import csv, random
+import csv, random, os, sys
 from datetime import datetime, timedelta
+
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+if hasattr(sys.stderr, "reconfigure"):
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 
 random.seed(42)
 
@@ -100,8 +105,9 @@ for i in range(1, 5001):
         "longitude":      round(random.uniform(-122.0, -73.0), 6),
     })
 
-with open("crime_data.csv","w",newline="") as f:
+out_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "crime_data.csv")
+with open(out_path, "w", newline="", encoding="utf-8") as f:
     w = csv.DictWriter(f, fieldnames=rows[0].keys())
     w.writeheader(); w.writerows(rows)
 
-print(f"✅ Generated {len(rows)} crime records → crime_data.csv")
+print(f"✅ Generated {len(rows)} crime records → {out_path}")
